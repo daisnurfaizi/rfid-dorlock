@@ -1,0 +1,61 @@
+services:
+  dorlock:
+    build:
+      context: .
+      target: production
+    container_name: dorlock
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - dorlock-data:/data
+    environment:
+      DATABASE_PATH: /data/dorlock.db
+      PORT: 3000
+      ADMIN_PIN: ${ADMIN_PIN:-123456}
+      DOOR_OPEN_MS: ${DOOR_OPEN_MS:-5000}
+      GPIO_ENABLED: ${GPIO_ENABLED:-false}
+      GPIO_PIN: ${GPIO_PIN:-17}
+    # Untuk GPIO Raspberry Pi, aktifkan baris berikut:
+    # privileged: true
+    # devices:
+    #   - /dev/gpiomem:/dev/gpiomem
+    networks:
+      - dorlock-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://localhost:3000/api/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      start_period: 15s
+      retries: 3
+
+  # Jalankan sekali untuk seed data awal:
+  # docker compose run --rm dorlock-seed
+  dorlock-seed:
+    build:
+      context: .
+      target: production
+    container_name: dorlock-seed
+    command: ["bun", "run", "src/seed.ts"]
+    volumes:
+      - dorlock-data:/data
+    environment:
+      DATABASE_PATH: /data/dorlock.db
+    networks:
+      - dorlock-net
+    profiles:
+      - seed
+
+volumes:
+  dorlock-data:
+    driver: local
+
+networks:
+  dorlock-net:
+    driver: bridge

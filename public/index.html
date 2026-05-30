@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no"
+    />
+    <meta name="theme-color" content="#0b1326" />
+    <title>DorLock — Smart Door Lock</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ── Design Tokens (Obsidian Guard) ─────────────────── */
+      :root {
+        --surface: #0b1326;
+        --surface-bright: #31394d;
+        --surface-container-low: #131b2e;
+        --surface-container: #171f33;
+        --surface-container-high: #222a3d;
+        --surface-container-highest: #2d3449;
+        --on-surface: #dae2fd;
+        --on-surface-variant: #bbcabf;
+        --outline: #86948a;
+        --outline-variant: #3c4a42;
+        --primary: #4edea3;
+        --on-primary: #003824;
+        --primary-container: #10b981;
+        --secondary: #ffb3ad;
+        --on-secondary: #68000a;
+        --secondary-container: #a40217;
+        --tertiary: #adc6ff;
+        --on-tertiary: #002e6a;
+        --error: #ffb4ab;
+        --on-error: #690005;
+        --error-container: #93000a;
+        --background: #0b1326;
+        --on-background: #dae2fd;
+        --font-display: "Space Grotesk", system-ui, sans-serif;
+        --font-body: "Inter", system-ui, sans-serif;
+        --font-mono: "JetBrains Mono", monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: var(--surface);
+        color: var(--on-surface);
+        font-family: var(--font-body);
+        overflow: hidden;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* ── Background grid pattern ─────────────────────────── */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image:
+          linear-gradient(var(--outline-variant) 1px, transparent 1px),
+          linear-gradient(90deg, var(--outline-variant) 1px, transparent 1px);
+        background-size: 40px 40px;
+        opacity: 0.12;
+        pointer-events: none;
+      }
+
+      /* ── App layout ──────────────────────────────────────── */
+      .app {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        height: 100dvh;
+        max-width: 500px;
+        margin: 0 auto;
+        padding: 0 24px;
+        position: relative;
+        z-index: 1;
+      }
+
+      /* ── Header ──────────────────────────────────────────── */
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0 10px;
+        border-bottom: 1px solid var(--outline-variant);
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .logo-icon {
+        width: 38px;
+        height: 38px;
+        background: var(--primary);
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 0 16px rgba(78, 222, 163, 0.35);
+      }
+
+      .logo-icon svg {
+        width: 20px;
+        height: 20px;
+        fill: var(--on-primary);
+      }
+
+      .logo-text {
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--primary);
+        letter-spacing: 0.06em;
+      }
+
+      .logo-sub {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--on-surface-variant);
+        letter-spacing: 0.12em;
+        margin-top: 1px;
+      }
+
+      .clock {
+        text-align: right;
+      }
+
+      .clock-time {
+        font-family: var(--font-mono);
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--on-surface);
+        letter-spacing: 0.05em;
+      }
+
+      .clock-date {
+        font-size: 11px;
+        color: var(--on-surface-variant);
+        margin-top: 3px;
+      }
+
+      /* ── PIN section ─────────────────────────────────────── */
+      .pin-section {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+      }
+
+      .system-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        background: rgba(78, 222, 163, 0.08);
+        border: 1px solid rgba(78, 222, 163, 0.2);
+        border-radius: 999px;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--primary);
+        animation: pulse 2.4s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+          box-shadow: 0 0 0 0 rgba(78, 222, 163, 0.5);
+        }
+        50% {
+          opacity: 0.7;
+          box-shadow: 0 0 0 6px rgba(78, 222, 163, 0);
+        }
+      }
+
+      .status-label {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--primary);
+      }
+
+      .pin-label {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--on-surface-variant);
+      }
+
+      .pin-dots {
+        display: flex;
+        gap: 14px;
+      }
+
+      .pin-dot {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 2px solid var(--outline-variant);
+        background: transparent;
+        transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+
+      .pin-dot.filled {
+        background: var(--primary);
+        border-color: var(--primary);
+        box-shadow: 0 0 10px rgba(78, 222, 163, 0.5);
+        transform: scale(1.15);
+      }
+
+      .pin-dot.error {
+        background: var(--error);
+        border-color: var(--error);
+        box-shadow: 0 0 10px rgba(255, 180, 171, 0.4);
+      }
+
+      .pin-dot.shake {
+        animation: shake 0.4s ease;
+      }
+
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20% {
+          transform: translateX(-5px);
+        }
+        40% {
+          transform: translateX(5px);
+        }
+        60% {
+          transform: translateX(-3px);
+        }
+        80% {
+          transform: translateX(3px);
+        }
+      }
+
+      /* ── Attempts bar ────────────────────────────────────── */
+      .attempts-bar {
+        display: flex;
+        gap: 6px;
+        min-height: 14px;
+        align-items: center;
+      }
+
+      .attempt-pip {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--outline-variant);
+        transition: background 0.2s;
+      }
+
+      .attempt-pip.used {
+        background: var(--error);
+      }
+
+      /* ── Keypad ──────────────────────────────────────────── */
+      .keypad {
+        padding-bottom: 28px;
+      }
+
+      .keypad-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+
+      .key {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-height: 70px;
+        background: var(--surface-container-high);
+        border: 1.5px solid var(--outline-variant);
+        border-radius: 16px;
+        cursor: pointer;
+        touch-action: manipulation;
+        position: relative;
+        overflow: hidden;
+        transition:
+          transform 0.1s ease,
+          box-shadow 0.1s ease;
+      }
+
+      .key::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--on-surface);
+        opacity: 0;
+        transition: opacity 0.1s ease;
+      }
+
+      .key:active::after,
+      .key.pressed::after {
+        opacity: 0.1;
+      }
+
+      .key:active,
+      .key.pressed {
+        transform: scale(0.95);
+      }
+
+      .key-num {
+        font-family: var(--font-display);
+        font-size: 26px;
+        font-weight: 700;
+        color: var(--on-surface);
+        line-height: 1;
+      }
+
+      .key-sub {
+        font-family: var(--font-mono);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        color: var(--on-surface-variant);
+      }
+
+      /* Clear key */
+      .key-clear {
+        background: var(--surface-container);
+        border-color: var(--outline);
+      }
+
+      .key-clear .key-num {
+        font-size: 13px;
+        font-family: var(--font-mono);
+        letter-spacing: 0.06em;
+        color: var(--on-surface-variant);
+      }
+
+      /* Enter key */
+      .key-enter {
+        background: var(--primary);
+        border-color: transparent;
+        box-shadow: 0 4px 20px rgba(78, 222, 163, 0.3);
+      }
+
+      .key-enter .key-num {
+        font-size: 13px;
+        font-family: var(--font-mono);
+        letter-spacing: 0.06em;
+        color: var(--on-primary);
+        font-weight: 700;
+      }
+
+      .key-enter:active::after,
+      .key-enter.pressed::after {
+        background: var(--on-primary);
+        opacity: 0.15;
+      }
+
+      /* ── Status Overlay ──────────────────────────────────── */
+      .status-overlay {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        z-index: 200;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.28s ease;
+        backdrop-filter: blur(4px);
+      }
+
+      .status-overlay.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .status-overlay.granted {
+        background: rgba(0, 56, 36, 0.96);
+      }
+      .status-overlay.denied {
+        background: rgba(104, 0, 10, 0.96);
+      }
+      .status-overlay.revoked {
+        background: rgba(0, 46, 106, 0.96);
+      }
+      .status-overlay.locked {
+        background: rgba(6, 14, 32, 0.97);
+      }
+
+      .status-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        text-align: center;
+        padding: 48px 36px;
+        transform: scale(0.88);
+        transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+
+      .status-overlay.show .status-content {
+        transform: scale(1);
+      }
+
+      .status-icon {
+        width: 88px;
+        height: 88px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+      }
+
+      .status-icon svg {
+        width: 48px;
+        height: 48px;
+      }
+
+      .granted .status-icon {
+        background: var(--primary);
+        box-shadow: 0 0 40px rgba(78, 222, 163, 0.45);
+      }
+      .granted .status-icon svg {
+        fill: var(--on-primary);
+      }
+      .denied .status-icon {
+        background: var(--error);
+        box-shadow: 0 0 40px rgba(255, 180, 171, 0.4);
+      }
+      .denied .status-icon svg {
+        fill: var(--on-error);
+      }
+      .revoked .status-icon {
+        background: var(--tertiary);
+        box-shadow: 0 0 40px rgba(173, 198, 255, 0.35);
+      }
+      .revoked .status-icon svg {
+        fill: var(--on-tertiary);
+      }
+      .locked .status-icon {
+        background: var(--surface-container-highest);
+      }
+      .locked .status-icon svg {
+        fill: var(--on-surface-variant);
+      }
+
+      .status-title {
+        font-family: var(--font-display);
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .granted .status-title {
+        color: var(--primary);
+      }
+      .denied .status-title {
+        color: var(--error);
+      }
+      .revoked .status-title {
+        color: var(--tertiary);
+      }
+      .locked .status-title {
+        color: var(--on-surface-variant);
+      }
+
+      .status-message {
+        font-size: 17px;
+        font-weight: 500;
+        color: var(--on-surface);
+        opacity: 0.85;
+        max-width: 300px;
+      }
+
+      .status-timer {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: var(--on-surface-variant);
+      }
+
+      /* Progress bar */
+      .status-progress-track {
+        width: 220px;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+
+      #status-progress {
+        height: 100%;
+        border-radius: 99px;
+        width: 100%;
+      }
+
+      .granted #status-progress {
+        background: var(--primary);
+      }
+      .denied #status-progress {
+        background: var(--error);
+      }
+      .revoked #status-progress {
+        background: var(--tertiary);
+      }
+      .locked #status-progress {
+        background: var(--outline);
+      }
+
+      /* ── RFID Indicator ──────────────────────────────────── */
+      .rfid-indicator {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border: 1px solid var(--outline-variant);
+        border-radius: 999px;
+        opacity: 0.5;
+        transition: all 0.35s ease;
+      }
+
+      .rfid-svg {
+        width: 14px;
+        height: 14px;
+        fill: var(--on-surface-variant);
+        transition: fill 0.35s ease;
+      }
+
+      .rfid-indicator span {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--on-surface-variant);
+        transition: color 0.35s ease;
+      }
+
+      .rfid-indicator.scanning {
+        opacity: 1;
+        border-color: var(--primary);
+        background: rgba(78, 222, 163, 0.08);
+        animation: rfid-bounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+
+      .rfid-indicator.scanning .rfid-svg {
+        fill: var(--primary);
+      }
+      .rfid-indicator.scanning span {
+        color: var(--primary);
+      }
+
+      @keyframes rfid-bounce {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.06);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- ── Header ──────────────────────────────────────── -->
+      <header class="header">
+        <div class="logo">
+          <div class="logo-icon">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z"
+              />
+            </svg>
+          </div>
+          <div>
+            <div class="logo-text">DORLOCK</div>
+            <div class="logo-sub">SMART MART</div>
+          </div>
+        </div>
+        <div class="clock">
+          <div class="clock-time" id="clock-time">00:00:00</div>
+          <div class="clock-date" id="clock-date">—</div>
+        </div>
+      </header>
+
+      <!-- ── PIN Section ──────────────────────────────────── -->
+      <div class="pin-section">
+        <div class="system-status">
+          <div class="status-dot"></div>
+          <span class="status-label">Sistem Aktif</span>
+        </div>
+
+        <div class="pin-label">Masukkan PIN Anda</div>
+
+        <div class="pin-dots" id="pin-dots">
+          <div class="pin-dot" id="d0"></div>
+          <div class="pin-dot" id="d1"></div>
+          <div class="pin-dot" id="d2"></div>
+          <div class="pin-dot" id="d3"></div>
+          <div class="pin-dot" id="d4"></div>
+          <div class="pin-dot" id="d5"></div>
+        </div>
+
+        <div class="attempts-bar" id="attempts-bar"></div>
+
+        <div class="rfid-indicator" id="rfid-indicator">
+          <svg viewBox="0 0 24 24" class="rfid-svg">
+            <path
+              d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.237 4.237 0 00-6 0zm-4-4l2 2a7.074 7.074 0 0110 0l2-2C15.14 9.14 8.87 9.14 5 13z"
+            />
+          </svg>
+          <span>atau tempelkan kartu RFID</span>
+        </div>
+      </div>
+
+      <!-- ── Keypad ────────────────────────────────────────── -->
+      <div class="keypad">
+        <div class="keypad-grid">
+          <button class="key" data-key="1">
+            <span class="key-num">1</span>
+          </button>
+          <button class="key" data-key="2">
+            <span class="key-num">2</span>
+            <span class="key-sub">ABC</span>
+          </button>
+          <button class="key" data-key="3">
+            <span class="key-num">3</span>
+            <span class="key-sub">DEF</span>
+          </button>
+          <button class="key" data-key="4">
+            <span class="key-num">4</span>
+            <span class="key-sub">GHI</span>
+          </button>
+          <button class="key" data-key="5">
+            <span class="key-num">5</span>
+            <span class="key-sub">JKL</span>
+          </button>
+          <button class="key" data-key="6">
+            <span class="key-num">6</span>
+            <span class="key-sub">MNO</span>
+          </button>
+          <button class="key" data-key="7">
+            <span class="key-num">7</span>
+            <span class="key-sub">PQRS</span>
+          </button>
+          <button class="key" data-key="8">
+            <span class="key-num">8</span>
+            <span class="key-sub">TUV</span>
+          </button>
+          <button class="key" data-key="9">
+            <span class="key-num">9</span>
+            <span class="key-sub">WXYZ</span>
+          </button>
+          <button class="key key-clear" data-key="clear">
+            <span class="key-num">HAPUS</span>
+          </button>
+          <button class="key" data-key="0">
+            <span class="key-num">0</span>
+          </button>
+          <button class="key key-enter" data-key="enter">
+            <span class="key-num">MASUK</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Status Overlay ────────────────────────────────── -->
+    <div class="status-overlay" id="status-overlay">
+      <div class="status-content">
+        <div class="status-icon">
+          <svg id="status-svg" viewBox="0 0 24 24"></svg>
+        </div>
+        <div class="status-title" id="status-title"></div>
+        <div class="status-message" id="status-message"></div>
+        <div class="status-progress-track">
+          <div id="status-progress"></div>
+        </div>
+        <div class="status-timer" id="status-timer"></div>
+      </div>
+    </div>
+
+    <!-- ── Idle Screen ───────────────────────────────────── -->
+    <div id="idle-screen" class="idle-screen">
+      <div class="idle-corner idle-corner-tl"></div>
+      <div class="idle-corner idle-corner-tr"></div>
+      <div class="idle-corner idle-corner-bl"></div>
+      <div class="idle-corner idle-corner-br"></div>
+
+      <!-- Weather widget -->
+      <div class="idle-weather">
+        <div class="idle-weather-emoji" id="idle-weather-icon">🌡️</div>
+        <div class="idle-weather-info">
+          <div class="idle-weather-temp" id="idle-weather-temp">--°C</div>
+          <div class="idle-weather-desc" id="idle-weather-desc">
+            Memuat cuaca...
+          </div>
+          <div class="idle-weather-meta">
+            <span class="idle-weather-city" id="idle-weather-city"
+              >Indonesia</span
+            >
+            <span class="idle-weather-wind" id="idle-weather-wind"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clock -->
+      <div class="idle-clock">
+        <div class="idle-time" id="idle-time">--:--</div>
+        <div class="idle-date" id="idle-date">Memuat...</div>
+      </div>
+
+      <!-- System status -->
+      <div class="idle-sysinfo">
+        <div class="idle-sysinfo-item">
+          <div class="idle-sysinfo-dot"></div>
+          Sistem Aktif
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="idle-footer">
+        <div class="idle-brand">DORLOCK</div>
+        <div class="idle-hint">Sentuh layar untuk mulai</div>
+      </div>
+    </div>
+
+    <script src="/sounds.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

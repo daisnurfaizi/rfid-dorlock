@@ -1,0 +1,10 @@
+{
+  "name": "dorlock",
+  "version": "1.0.0",
+  "description": "Smart Mart Door Lock System for Raspberry Pi",
+  "scripts": {
+    "start": "bun run src/server.ts",
+    "dev": "bun --hot run src/server.ts",
+    "seed": "bun run src/seed.ts"
+  }
+}
